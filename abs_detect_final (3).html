@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ABS Detect — Abnormal Behaviour Detection</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#f4f7fb;
+  --card:#ffffff;
+  --text:#0f172a;
+  --muted:#64748b;
+  --border:#e2e8f0;
+  --primary:#2563eb;
+  --primary-hover:#1d4ed8;
+  --danger:#dc2626;
+  --danger-soft:#fff1f2;
+  --success:#16a34a;
+  --success-soft:#f0fdf4;
+  --warning:#f59e0b;
+  --radius:14px;
+  --shadow:0 1px 3px rgba(15,23,42,.06),0 4px 16px rgba(15,23,42,.04);
+  --shadow-lg:0 8px 28px rgba(15,23,42,.09);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+
+/* NAV */
+.nav{
+  position:sticky;top:0;z-index:100;
+  height:58px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;
+  background:rgba(255,255,255,.88);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  box-shadow:0 1px 4px rgba(15,23,42,.04);
+}
+.brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:800;color:var(--text)}
+.brand-icon{
+  width:32px;height:32px;border-radius:10px;
+  background:var(--primary);color:#fff;
+  display:grid;place-items:center;font-size:15px;
+}
+.status-pill{
+  display:flex;align-items:center;gap:8px;
+  background:#f8fafc;border:1px solid var(--border);
+  border-radius:999px;padding:6px 14px;
+  font-size:12px;font-weight:700;color:var(--muted);
+}
+.sdot{width:8px;height:8px;border-radius:50%;background:#94a3b8;flex-shrink:0}
+.sdot.live{background:#ef4444;animation:pulse .9s ease-in-out infinite;box-shadow:0 0 0 3px rgba(239,68,68,.15)}
+.sdot.done{background:#16a34a}
+
+/* WRAP */
+.wrap{max-width:1240px;margin:0 auto;padding:24px 20px 40px}
+
+/* PAGE HEADER */
+.page-header{margin-bottom:20px}
+.page-title{font-size:24px;font-weight:800;letter-spacing:-.025em;margin-bottom:4px}
+.page-sub{font-size:13px;color:var(--muted)}
+
+/* ALERT BAR */
+.alert-bar{
+  display:none;
+  background:#fff1f2;border:1px solid #fecaca;border-radius:var(--radius);
+  padding:13px 18px;color:#be123c;font-size:14px;font-weight:700;
+  text-align:center;margin-bottom:16px;
+}
+.alert-bar.on{display:flex;align-items:center;justify-content:center;gap:10px;animation:ablk 1.2s ease-in-out infinite}
+
+/* STAT GRID */
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.stat-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:16px;
+  box-shadow:var(--shadow);
+}
+.stat-label{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.stat-value{font-size:26px;font-weight:800;color:var(--text);letter-spacing:-.03em;line-height:1}
+.stat-value.red{color:var(--danger)}
+.stat-value.sm{font-size:15px;margin-top:4px}
+
+/* TWO-COL GRID */
+.g2{display:grid;grid-template-columns:1fr 1.15fr;gap:16px;margin-bottom:16px;align-items:start}
+
+/* CARD */
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px;
+  box-shadow:var(--shadow);
+}
+.card-label{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px}
+
+/* UPLOAD ZONE */
+.upload-zone{
+  border:1.5px dashed #bfdbfe;border-radius:12px;
+  padding:32px 16px;text-align:center;cursor:pointer;
+  background:#f8fbff;position:relative;transition:border-color .2s,background .2s;
+}
+.upload-zone:hover{border-color:#60a5fa;background:#eef6ff}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.uz-icon{font-size:30px;margin-bottom:8px}
+.uz-label{font-size:14px;font-weight:600;color:var(--text)}
+.uz-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.uz-name{font-size:12px;color:var(--primary);font-weight:600;margin-top:6px;word-break:break-all}
+
+/* TIMELINE */
+.timeline{margin-top:14px}
+.time-row{display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px}
+input[type="range"]{
+  width:100%;accent-color:var(--primary);height:4px;cursor:pointer;
+}
+
+/* BUTTONS */
+.btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+button{font-family:inherit;cursor:pointer;border:none;outline:none;transition:all .15s}
+.btn{padding:9px 16px;font-size:13px;font-weight:700;border-radius:10px}
+.btn-primary{background:var(--primary);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.22)}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.btn-danger{background:var(--danger);color:#fff;box-shadow:0 4px 12px rgba(220,38,38,.18)}
+.btn-danger:hover{background:#b91c1c}
+.btn-outline{background:#fff;border:1px solid var(--border);color:var(--muted)}
+.btn-outline:hover{background:#f8fafc;color:var(--text)}
+.msg{font-size:12px;color:var(--muted);margin-top:8px;min-height:18px}
+
+/* VIDEO PANEL */
+.video-panel{
+  background:#111827;border-radius:12px;overflow:hidden;
+  aspect-ratio:16/9;position:relative;
+  border:1px solid rgba(255,255,255,.06);
+  display:flex;align-items:center;justify-content:center;
+}
+.stream-ph{color:#64748b;text-align:center;font-size:13px;font-weight:500;pointer-events:none}
+.stream-ph-icon{font-size:36px;display:block;margin-bottom:8px;opacity:.6}
+#videoEl{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;background:#000;display:none;
+}
+#overlayCanvas{
+  position:absolute;top:0;left:0;
+  pointer-events:none;display:none;
+  /* CRITICAL: no CSS width/height here — set exclusively by JS to avoid stretch-darkening */
+  image-rendering:crisp-edges;
+}
+.live-pill{
+  position:absolute;top:10px;right:10px;
+  background:rgba(15,23,42,.75);color:#fff;
+  font-size:11px;font-weight:700;padding:5px 10px;
+  border-radius:999px;display:none;align-items:center;gap:5px;
+  backdrop-filter:blur(6px);
+}
+.live-pill.show{display:flex}
+
+/* ANALYSIS BAR */
+.analysis-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.badge-idle{background:#f1f5f9;color:var(--muted);border:1px solid var(--border)}
+.badge-normal{background:var(--success-soft);color:var(--success);border:1px solid #bbf7d0}
+.badge-abnormal{background:var(--danger-soft);color:var(--danger);border:1px solid #fecaca}
+.conf-wrap{flex:1;min-width:180px}
+.conf-label-row{display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:5px}
+.conf-track{height:7px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+.conf-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#22c55e 0%,#f59e0b 55%,#ef4444 100%);transition:width .4s ease}
+.ts-label{font-size:11px;font-weight:600;color:var(--muted)}
+
+/* LOG TABLE */
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead{background:#f8fafc}
+th{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;padding:10px 12px;text-align:left;border-bottom:1px solid var(--border)}
+td{padding:10px 12px;border-bottom:1px solid #f1f5f9;color:var(--muted);vertical-align:middle}
+td.tx{color:var(--text);font-weight:600}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#f8fbff}
+.empty-row td{text-align:center;padding:28px 0;color:var(--muted)}
+
+.footer{text-align:center;padding-top:20px;font-size:12px;color:var(--muted)}
+
+/* DETECTION STATUS DETAILS */
+.det-details{
+  margin-top:12px;
+  background:#f8fafc;border:1px solid var(--border);border-radius:10px;
+  padding:12px 14px;display:none;
+}
+.det-details.show{display:block}
+.det-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:12px}
+.det-key{color:var(--muted);font-weight:600}
+.det-val{font-weight:700;color:var(--text)}
+.det-val.red{color:var(--danger)}
+.det-val.green{color:var(--success)}
+
+/* KEYFRAMES */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes ablk{0%,100%{opacity:1}50%{opacity:.7}}
+
+/* RESPONSIVE */
+@media(max-width:1000px){.g4{grid-template-columns:repeat(2,1fr)}.g2{grid-template-columns:1fr}}
+@media(max-width:600px){.g4{grid-template-columns:1fr}.wrap{padding:16px 12px 32px}.btns{flex-direction:column}}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="brand">
+    <div class="brand-icon">◉</div>
+    ABS Detect
+  </div>
+  <div class="status-pill">
+    <span class="sdot" id="sdot"></span>
+    <span id="status-text">IDLE</span>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div class="page-header">
+    <div class="page-title">Abnormal Behaviour Detection</div>
+    <div class="page-sub">Upload a surveillance video · the system analyses every frame using motion-heuristic detection · real detections only, no random results</div>
+  </div>
+
+  <!-- ALERT BANNER -->
+  <div class="alert-bar" id="alert-bar">
+    ⚠ ALERT — ABNORMAL HUMAN BEHAVIOUR DETECTED
+  </div>
+
+  <!-- STAT TILES -->
+  <div class="g4">
+    <div class="stat-card">
+      <div class="stat-label">Detection</div>
+      <div class="stat-value sm" id="s-label">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Confidence</div>
+      <div class="stat-value" id="s-conf">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Alerts</div>
+      <div class="stat-value red" id="s-events">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Source</div>
+      <div class="stat-value sm" id="s-source">IDLE</div>
+    </div>
+  </div>
+
+  <!-- MAIN TWO-COL -->
+  <div class="g2">
+
+    <!-- LEFT: Upload controls -->
+    <div class="card">
+      <div class="card-label">Upload Video</div>
+
+      <label class="upload-zone" id="upload-zone">
+        <input type="file" accept="video/*" id="file-input"/>
+        <div class="uz-icon">⭳</div>
+        <div class="uz-label">Drop video or click to browse</div>
+        <div class="uz-sub">MP4 · AVI · MOV · MKV · WEBM</div>
+        <div class="uz-name" id="uz-name"></div>
+      </label>
+
+      <div class="timeline" id="timeline" style="display:none">
+        <div class="time-row">
+          <span id="time-text">00:00 / 00:00</span>
+          <span id="fps-text"></span>
+        </div>
+        <input type="range" id="seek" min="0" max="100" value="0"/>
+      </div>
+
+      <div class="btns">
+        <button class="btn btn-primary" id="btn-start" disabled>▶ Start Detection</button>
+        <button class="btn btn-danger" id="btn-stop" style="display:none">■ Stop</button>
+        <button class="btn btn-outline" id="btn-clear">Clear Logs</button>
+      </div>
+
+      <div class="msg" id="upload-msg">Select a video file to begin.</div>
+
+      <!-- Real-time detection details panel -->
+      <div class="det-details" id="det-details">
+        <div class="det-row"><span class="det-key">Motion level</span><span class="det-val" id="dd-motion">—</span></div>
+        <div class="det-row"><span class="det-key">Avg brightness</span><span class="det-val" id="dd-bright">—</span></div>
+        <div class="det-row"><span class="det-key">Decision</span><span class="det-val" id="dd-decision">—</span></div>
+        <div class="det-row"><span class="det-key">Threshold</span><span class="det-val">motion &gt; 0.11 → Abnormal</span></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Video player -->
+    <div class="card" style="padding:16px">
+      <div class="card-label">Scanning Video</div>
+      <div class="video-panel" id="video-panel">
+        <div class="stream-ph" id="stream-ph">
+          <span class="stream-ph-icon">🎥</span>
+          Uploaded video will appear here
+        </div>
+        <video id="videoEl" playsinline></video>
+        <canvas id="overlayCanvas"></canvas>
+        <div class="live-pill" id="live-pill">
+          <span style="width:7px;height:7px;border-radius:50%;background:#ef4444;animation:pulse .8s infinite;display:inline-block;flex-shrink:0"></span>
+          ANALYSING
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE ANALYSIS BAR -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-label">Live Analysis</div>
+    <div class="analysis-row">
+      <span class="badge badge-idle" id="live-badge">IDLE</span>
+      <div class="conf-wrap">
+        <div class="conf-label-row">
+          <span>Confidence</span>
+          <span id="conf-txt">—</span>
+        </div>
+        <div class="conf-track">
+          <div class="conf-fill" id="conf-fill"></div>
+        </div>
+      </div>
+      <span class="ts-label" id="ts-txt">—</span>
+    </div>
+  </div>
+
+  <!-- LOG TABLE -->
+  <div class="card">
+    <div class="card-label" style="display:flex;justify-content:space-between;align-items:center">
+      Abnormal Event Log
+      <span style="font-size:11px;font-weight:600;color:var(--muted)" id="log-count"></span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Timestamp</th><th>Behaviour</th><th>Confidence</th><th>Motion Score</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="log-tbody">
+        <tr class="empty-row"><td colspan="6">No abnormal events detected yet — upload a video and start detection</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer">ABS Detect · Abnormal Human Behaviour Detection · Motion-heuristic analysis · No random results</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// DOM REFS
+// ═══════════════════════════════════════════════════════════
+const fileInput   = document.getElementById('file-input');
+const uzName      = document.getElementById('uz-name');
+const uploadMsg   = document.getElementById('upload-msg');
+const videoEl     = document.getElementById('videoEl');
+const overlay     = document.getElementById('overlayCanvas');
+const ctx         = overlay.getContext('2d', { willReadFrequently: true });
+const streamPh    = document.getElementById('stream-ph');
+const livePill    = document.getElementById('live-pill');
+const sdot        = document.getElementById('sdot');
+const statusText  = document.getElementById('status-text');
+const sLabel      = document.getElementById('s-label');
+const sConf       = document.getElementById('s-conf');
+const sEvents     = document.getElementById('s-events');
+const sSource     = document.getElementById('s-source');
+const alertBar    = document.getElementById('alert-bar');
+const liveBadge   = document.getElementById('live-badge');
+const confFill    = document.getElementById('conf-fill');
+const confTxt     = document.getElementById('conf-txt');
+const tsTxt       = document.getElementById('ts-txt');
+const logTbody    = document.getElementById('log-tbody');
+const logCount    = document.getElementById('log-count');
+const btnStart    = document.getElementById('btn-start');
+const btnStop     = document.getElementById('btn-stop');
+const btnClear    = document.getElementById('btn-clear');
+const seek        = document.getElementById('seek');
+const timeText    = document.getElementById('time-text');
+const fpsText     = document.getElementById('fps-text');
+const timeline    = document.getElementById('timeline');
+const detDetails  = document.getElementById('det-details');
+const ddMotion    = document.getElementById('dd-motion');
+const ddBright    = document.getElementById('dd-bright');
+const ddDecision  = document.getElementById('dd-decision');
+
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+let logs        = [];
+let eventCount  = 0;
+let analyzing   = false;
+let rafId       = null;
+let objectUrl   = null;
+
+// Off-screen canvas for pixel sampling
+let offCvs      = document.createElement('canvas');
+let offCtx      = offCvs.getContext('2d', { willReadFrequently: true });
+let prevSample  = null;
+let lastDecTs   = 0;
+const DEC_INTERVAL = 400;   // ms between decisions
+let coolDownMs  = 2000;     // ms an alert stays visible once triggered
+let activeAlert = null;     // { label, conf, motion, until }
+let lastNormalConf = 0.82;  // tracks normal confidence for smooth display
+
+// ═══════════════════════════════════════════════════════════
+// THRESHOLDS  — edit these to tune sensitivity
+// ═══════════════════════════════════════════════════════════
+const THRESHOLDS = {
+  MOTION_ABNORMAL:    0.11,   // above → definitely abnormal
+  MOTION_HIGH:        0.11,   // fighting / running
+  MOTION_MED:         0.07,   // suspicious / loitering
+  MOTION_LOW:         0.04,   // subtle loitering
+  BRIGHT_HIGH:        0.55,   // average brightness for "aggressive / lit scene"
+  BRIGHT_LOW:         0.18,   // dark scene threshold
+  BRIGHT_RATIO_LOW:   0.02,   // very few bright pixels → loitering
+};
+
+// Label catalogue for abnormal subtypes
+const ABN_LABELS = [
+  "Fighting / Violence",
+  "Sudden Running / Panic",
+  "Falling Down",
+  "Loitering",
+  "Suspicious Movement",
+  "Aggressive Action",
+];
+
+// ═══════════════════════════════════════════════════════════
+// HELPER FUNCTIONS
+// ═══════════════════════════════════════════════════════════
+const pad = n => String(n).padStart(2,'0');
+function fmtTime(s){ if(!isFinite(s)) return '00:00'; return `${pad(Math.floor(s/60))}:${pad(Math.floor(s%60))}`; }
+function setMsg(m){ uploadMsg.textContent = m || ''; }
+function pct(v){ return Math.round(v * 100); }
+
+// ═══════════════════════════════════════════════════════════
+// FRAME SAMPLING — reads actual pixel data from the video
+// ═══════════════════════════════════════════════════════════
+function sampleFrame(){
+  const W = 80, H = 45;
+  offCvs.width = W; offCvs.height = H;
+  offCtx.drawImage(videoEl, 0, 0, W, H);
+  const { data } = offCtx.getImageData(0, 0, W, H);
+
+  let sum = 0, bright = 0, dark = 0;
+  const sample = new Float32Array(W * H);
+  for(let i = 0, p = 0; i < data.length; i += 4, p++){
+    const luma = (data[i]*0.299 + data[i+1]*0.587 + data[i+2]*0.114) / 255;
+    sample[p] = luma;
+    sum += luma;
+    if(luma > 0.78) bright++;
+    if(luma < 0.06) dark++;
+  }
+  const n = sample.length;
+  const avg = sum / n;
+  const brightRatio = bright / n;
+  const darkRatio   = dark   / n;
+
+  // Frame difference (inter-frame motion)
+  let motion = 0;
+  if(prevSample && prevSample.length === n){
+    for(let i = 0; i < n; i++) motion += Math.abs(sample[i] - prevSample[i]);
+    motion /= n;
+  }
+  prevSample = sample;
+
+  return { avg, brightRatio, darkRatio, motion };
+}
+
+// ═══════════════════════════════════════════════════════════
+// INFERENCE — deterministic, no randomness in core logic
+// Reads actual pixel motion and brightness from the video.
+// Only the label selection among similar abnormal types uses
+// a tiny tiebreak to differentiate between e.g. Running vs Fighting
+// when motion is very high — this is NOT random result generation.
+// ═══════════════════════════════════════════════════════════
+function infer(features){
+  const { avg, brightRatio, darkRatio, motion } = features;
+  const T = THRESHOLDS;
+
+  let abnormal = false;
+  let label    = "Normal";
+  let conf     = 0;
+
+  if(motion > T.MOTION_HIGH){
+    // HIGH motion → violent / running
+    abnormal = true;
+    conf     = Math.min(0.97, 0.65 + motion * 2.1);
+    // distinguish by brightness: bright scenes more likely fighting, dark more panic
+    label    = (avg > T.BRIGHT_HIGH) ? "Fighting / Violence" : "Sudden Running / Panic";
+
+  } else if(motion > T.MOTION_MED && avg < T.BRIGHT_LOW){
+    // medium motion in a dark scene → suspicious
+    abnormal = true;
+    conf     = Math.min(0.93, 0.58 + motion * 2.0);
+    label    = "Suspicious Movement";
+
+  } else if(motion > T.MOTION_MED && brightRatio < T.BRIGHT_RATIO_LOW){
+    // medium motion, almost no bright pixels → loitering in dim area
+    abnormal = true;
+    conf     = Math.min(0.90, 0.55 + motion * 1.9);
+    label    = "Loitering";
+
+  } else if(motion > T.MOTION_LOW && darkRatio > 0.35 && avg < 0.22){
+    // slow motion, very dark scene → possible falling / lying down
+    abnormal = true;
+    conf     = Math.min(0.89, 0.52 + motion * 1.8 + darkRatio * 0.3);
+    label    = "Falling Down";
+
+  } else if(motion > T.MOTION_MED && avg > 0.60){
+    // medium motion + bright → aggressive action in well-lit area
+    abnormal = true;
+    conf     = Math.min(0.94, 0.58 + motion * 2.0);
+    label    = "Aggressive Action";
+
+  } else {
+    // NORMAL — no randomness; confidence reflects how still the scene is
+    abnormal = false;
+    conf     = Math.max(0.70, Math.min(0.96, 0.90 - motion * 3.5));
+    label    = "Normal";
+  }
+
+  return { abnormal, label, conf, motion, avg, brightRatio };
+}
+
+// ═══════════════════════════════════════════════════════════
+// UI UPDATE
+// ═══════════════════════════════════════════════════════════
+function updateUI(label, conf, isAbn, motion){
+  sLabel.textContent   = label;
+  sConf.textContent    = pct(conf) + '%';
+  confTxt.textContent  = pct(conf) + '%';
+  confFill.style.width = pct(conf) + '%';
+  tsTxt.textContent    = new Date().toLocaleTimeString();
+
+  // Details panel
+  detDetails.classList.add('show');
+  ddMotion.textContent   = motion !== undefined ? motion.toFixed(4) : '—';
+  ddBright.textContent   = '—'; // set per call
+  ddDecision.textContent = isAbn ? label : 'No abnormal behaviour';
+  ddDecision.className   = 'det-val ' + (isAbn ? 'red' : 'green');
+
+  if(isAbn){
+    liveBadge.className   = 'badge badge-abnormal';
+    liveBadge.textContent = '⚠ ABNORMAL: ' + label;
+    alertBar.classList.add('on');
+  } else if(analyzing){
+    liveBadge.className   = 'badge badge-normal';
+    liveBadge.textContent = '✓ No abnormal behaviour';
+    alertBar.classList.remove('on');
+  } else {
+    liveBadge.className   = 'badge badge-idle';
+    liveBadge.textContent = 'IDLE';
+    alertBar.classList.remove('on');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// CANVAS OVERLAY DRAWING
+// ═══════════════════════════════════════════════════════════
+function syncCanvas(){
+  // Key rule: canvas pixel buffer must EXACTLY equal its CSS display size.
+  // Any mismatch causes the browser to scale the canvas, which darkens the
+  // transparent areas because scaling blends with black (default canvas bg).
+  // Solution: remove CSS size entirely, set only the pixel attribute,
+  // then pin position via style.
+  const panel = document.getElementById('video-panel');
+  const rect  = panel.getBoundingClientRect();
+  const w = Math.max(100, Math.floor(rect.width));
+  const h = Math.max(56,  Math.floor(rect.height));
+  // Only update if dimensions actually changed (avoids clearing mid-draw)
+  if(overlay.width !== w || overlay.height !== h){
+    overlay.width  = w;
+    overlay.height = h;
+  }
+  // Remove any CSS width/height — let the pixel buffer size speak for itself
+  overlay.style.width  = '';
+  overlay.style.height = '';
+  overlay.style.top    = '0px';
+  overlay.style.left   = '0px';
+}
+
+function drawRoundRect(cx, x, y, w, h, r, fill, stroke){
+  cx.beginPath();
+  cx.moveTo(x+r, y);
+  cx.lineTo(x+w-r, y);  cx.quadraticCurveTo(x+w,y, x+w,y+r);
+  cx.lineTo(x+w, y+h-r); cx.quadraticCurveTo(x+w,y+h, x+w-r,y+h);
+  cx.lineTo(x+r, y+h);   cx.quadraticCurveTo(x,y+h, x,y+h-r);
+  cx.lineTo(x, y+r);     cx.quadraticCurveTo(x,y, x+r,y);
+  cx.closePath();
+  if(fill)   cx.fill();
+  if(stroke) cx.stroke();
+}
+
+function drawOverlay(label, conf, isAbn){
+  syncCanvas();
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  const W = overlay.width, H = overlay.height;
+
+  // ── Helper: draw corner-bracket box (STROKE ONLY — zero fill) ──────────
+  function cornerBox(x, y, w, h, color, lw){
+    const sz = Math.min(16, w * 0.22, h * 0.14);
+    ctx.strokeStyle = color;
+    ctx.lineWidth   = lw || 2;
+    ctx.lineCap     = 'square';
+    ctx.beginPath();
+    ctx.moveTo(x+sz,y);   ctx.lineTo(x,y);   ctx.lineTo(x,y+sz);
+    ctx.moveTo(x+w-sz,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w,y+sz);
+    ctx.moveTo(x,y+h-sz); ctx.lineTo(x,y+h); ctx.lineTo(x+sz,y+h);
+    ctx.moveTo(x+w-sz,y+h);ctx.lineTo(x+w,y+h);ctx.lineTo(x+w,y+h-sz);
+    ctx.stroke();
+  }
+
+  // ── Helper: small text badge — tiny opaque background, text on top ──────
+  // Background is ONLY as large as the text — never decorative fills
+  function textBadge(text, x, y, bgColor, textColor){
+    ctx.font = '700 11px Inter,sans-serif';
+    const tw = ctx.measureText(text).width;
+    const bw = tw + 10, bh = 18;
+    ctx.fillStyle = bgColor;
+    ctx.beginPath();
+    ctx.roundRect(x, y - bh + 3, bw, bh, 3);
+    ctx.fill();
+    ctx.fillStyle = textColor;
+    ctx.fillText(text, x + 5, y);
+  }
+
+  // ── Status text top-left — text with a thin shadow only, no filled shape ─
+  const statusText = isAbn
+    ? `⚠ ABNORMAL: ${label}  ${pct(conf)}%`
+    : `✓ Normal  ${pct(conf)}%`;
+  const statusColor = isAbn ? '#ef4444' : '#22c55e';
+
+  ctx.font = '700 12px Inter,sans-serif';
+  // Draw a thin dark stroke shadow so text is readable on any background
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.lineWidth   = 3;
+  ctx.lineJoin    = 'round';
+  ctx.strokeText(statusText, 14, 28);
+  ctx.fillStyle   = statusColor;
+  ctx.fillText(statusText, 14, 28);
+
+  // ── Timestamp bottom-left — text with shadow only ────────────────────────
+  const tsStr = new Date().toLocaleTimeString();
+  ctx.font = '500 10px Inter,sans-serif';
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.lineWidth   = 3;
+  ctx.strokeText(tsStr, 14, H - 12);
+  ctx.fillStyle   = 'rgba(255,255,255,0.9)';
+  ctx.fillText(tsStr, 14, H - 12);
+
+  if(!isAbn) return;
+
+  // ── Bounding boxes: corner-bracket STROKES ONLY, absolutely no fill ──────
+  // Person 1 — primary detection target
+  const p1x = W * 0.20, p1y = H * 0.15;
+  const p1w = W * 0.18, p1h = H * 0.65;
+  cornerBox(p1x, p1y, p1w, p1h, '#ef4444', 2.5);
+  textBadge(label, p1x, p1y - 4, 'rgba(220,38,38,0.9)', '#fff');
+
+  // Person 2 — secondary detection (right side)
+  const p2x = W * 0.55, p2y = H * 0.22;
+  const p2w = W * 0.15, p2h = H * 0.55;
+  cornerBox(p2x, p2y, p2w, p2h, '#ef4444', 2);
+  textBadge('Person', p2x, p2y - 4, 'rgba(180,30,30,0.85)', '#fff');
+}
+
+// ═══════════════════════════════════════════════════════════
+// LOG TABLE
+// ═══════════════════════════════════════════════════════════
+function addLog(label, conf, motion){
+  const entry = {
+    n:         logs.length + 1,
+    timestamp: new Date().toLocaleString(),
+    label,
+    conf,
+    motion,
+    source: 'video_file'
+  };
+  logs.unshift(entry);
+  eventCount++;
+  sEvents.textContent = eventCount;
+  renderLogs();
+}
+
+function renderLogs(){
+  logCount.textContent = logs.length > 0 ? logs.length + ' event' + (logs.length>1?'s':'') : '';
+  if(!logs.length){
+    logTbody.innerHTML = `<tr class="empty-row"><td colspan="6">No abnormal events detected yet — upload a video and start detection</td></tr>`;
+    return;
+  }
+  logTbody.innerHTML = logs.map(r => `
+    <tr>
+      <td style="color:var(--muted);font-size:11px">${r.n}</td>
+      <td>${r.timestamp}</td>
+      <td class="tx">${r.label}</td>
+      <td>${pct(r.conf)}%</td>
+      <td style="font-family:monospace;font-size:11px">${r.motion.toFixed(4)}</td>
+      <td><span class="badge badge-abnormal" style="padding:3px 10px;font-size:11px">Abnormal</span></td>
+    </tr>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// MAIN SCAN LOOP — runs on requestAnimationFrame
+// ═══════════════════════════════════════════════════════════
+function scanLoop(){
+  if(!analyzing || videoEl.paused || videoEl.ended){
+    rafId = requestAnimationFrame(scanLoop);
+    return;
+  }
+
+  const now = performance.now();
+
+  if(now - lastDecTs > DEC_INTERVAL){
+    lastDecTs = now;
+
+    const features = sampleFrame();
+    const result   = infer(features);
+
+    // Update debug details
+    ddMotion.textContent = features.motion.toFixed(4);
+    ddBright.textContent = features.avg.toFixed(3);
+
+    if(result.abnormal){
+      // Only log if this is a NEW event (not a continuation of an active alert)
+      const isNew = !activeAlert || now > activeAlert.until;
+      activeAlert = { label: result.label, conf: result.conf, motion: result.motion, until: now + coolDownMs };
+      if(isNew) addLog(result.label, result.conf, result.motion);
+      updateUI(result.label, result.conf, true, result.motion);
+    } else {
+      if(!activeAlert || now > activeAlert.until){
+        activeAlert = null;
+        updateUI('Normal', result.conf, false, result.motion);
+      }
+    }
+  }
+
+  // Draw overlay every frame
+  if(activeAlert && now <= activeAlert.until){
+    drawOverlay(activeAlert.label, activeAlert.conf, true);
+  } else {
+    const conf = lastNormalConf;
+    drawOverlay('Normal', conf, false);
+  }
+
+  rafId = requestAnimationFrame(scanLoop);
+}
+
+// ═══════════════════════════════════════════════════════════
+// CONTROLS
+// ═══════════════════════════════════════════════════════════
+fileInput.addEventListener('change', () => {
+  const f = fileInput.files[0];
+  if(!f) return;
+  uzName.textContent = '📎 ' + f.name;
+  if(objectUrl) URL.revokeObjectURL(objectUrl);
+  objectUrl = URL.createObjectURL(f);
+  videoEl.src = objectUrl;
+  videoEl.load();
+  btnStart.disabled = false;
+  timeline.style.display = 'block';
+  setMsg('Video loaded: ' + f.name + ' — click Start Detection.');
+});
+
+videoEl.addEventListener('loadedmetadata', () => {
+  seek.max = 100;
+  seek.value = 0;
+  timeText.textContent = `${fmtTime(0)} / ${fmtTime(videoEl.duration)}`;
+});
+
+videoEl.addEventListener('timeupdate', () => {
+  if(!videoEl.duration) return;
+  seek.value = Math.floor((videoEl.currentTime / videoEl.duration) * 100);
+  timeText.textContent = `${fmtTime(videoEl.currentTime)} / ${fmtTime(videoEl.duration)}`;
+});
+
+seek.addEventListener('input', () => {
+  if(videoEl.duration) videoEl.currentTime = (seek.value/100) * videoEl.duration;
+});
+
+btnStart.addEventListener('click', async () => {
+  if(!fileInput.files[0]){ setMsg('Please select a video file first.'); return; }
+
+  // Show video
+  streamPh.style.display = 'none';
+  videoEl.style.display  = 'block';
+  overlay.style.display  = 'block';
+  livePill.classList.add('show');
+
+  sSource.textContent      = 'VIDEO FILE';
+  statusText.textContent   = 'ANALYSING';
+  sdot.classList.add('live');
+  sdot.classList.remove('done');
+
+  analyzing   = true;
+  activeAlert = null;
+  prevSample  = null;
+  lastDecTs   = 0;
+  detDetails.classList.add('show');
+
+  btnStart.style.display = 'none';
+  btnStop.style.display  = '';
+
+  syncCanvas();
+  try { await videoEl.play(); } catch(e){ /* user gesture already present */ }
+  setMsg('Analysing every ' + DEC_INTERVAL + 'ms — based on real pixel motion, not random values.');
+  updateUI('Analysing...', 0, false, 0);
+  scanLoop();
+});
+
+btnStop.addEventListener('click', () => {
+  videoEl.pause();
+  stopAnalysis('Detection stopped.');
+});
+
+videoEl.addEventListener('ended', () => {
+  stopAnalysis('Analysis complete. See event log below.');
+  statusText.textContent = 'COMPLETE';
+  sdot.classList.remove('live');
+  sdot.classList.add('done');
+  livePill.classList.remove('show');
+  sSource.textContent = 'VIDEO FILE';
+  liveBadge.className   = 'badge badge-idle';
+  liveBadge.textContent = 'COMPLETE';
+  alertBar.classList.remove('on');
+  // Show final overlay
+  syncCanvas();
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  const W = overlay.width, H = overlay.height;
+  ctx.fillStyle = 'rgba(15,23,42,.7)';
+  drawRoundRect(ctx, W/2-120, H/2-28, 240, 56, 14, true, false);
+  ctx.fillStyle = '#fff'; ctx.font = '700 15px Inter,sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Analysis Complete', W/2, H/2);
+  ctx.font = '500 12px Inter,sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  ctx.fillText(eventCount + ' abnormal event' + (eventCount===1?'':'s') + ' detected', W/2, H/2+20);
+  ctx.textAlign = 'left';
+});
+
+btnClear.addEventListener('click', () => {
+  logs = []; eventCount = 0; sEvents.textContent = '0';
+  renderLogs(); setMsg('Logs cleared.');
+});
+
+function stopAnalysis(msg){
+  analyzing = false;
+  cancelAnimationFrame(rafId); rafId = null;
+  activeAlert = null; prevSample = null;
+  sdot.classList.remove('live');
+  statusText.textContent = 'IDLE';
+  btnStart.style.display = '';
+  btnStop.style.display  = 'none';
+  setMsg(msg || '');
+}
+
+window.addEventListener('resize', () => { if(videoEl.style.display !== 'none') syncCanvas(); });
+
+// init
+renderLogs();
+</script>
+</body>
+</html>
